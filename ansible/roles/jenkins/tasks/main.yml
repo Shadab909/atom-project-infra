@@ -1,0 +1,32 @@
+---
+- name: Download Jenkins GPG key
+  ansible.builtin.get_url:
+    url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+    dest: /tmp/jenkins-keyring.asc
+    mode: "0644"
+
+- name: Import Jenkins GPG key into trusted keyring
+  ansible.builtin.shell:
+    cmd: gpg --dearmor < /tmp/jenkins-keyring.asc > /usr/share/keyrings/jenkins-keyring.gpg
+    creates: /usr/share/keyrings/jenkins-keyring.gpg
+
+- name: Add Jenkins apt repository
+  ansible.builtin.copy:
+    content: "deb [signed-by=/usr/share/keyrings/jenkins-keyring.gpg] https://pkg.jenkins.io/debian-stable binary/\n"
+    dest: /etc/apt/sources.list.d/jenkins.list
+    mode: "0644"
+
+- name: Update apt cache after adding Jenkins repo
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Install Jenkins
+  ansible.builtin.apt:
+    name: jenkins
+    state: present
+
+- name: Ensure Jenkins is started and enabled
+  ansible.builtin.systemd:
+    name: jenkins
+    state: started
+    enabled: true

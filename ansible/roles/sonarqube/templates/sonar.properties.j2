@@ -1,0 +1,9 @@
+sonar.jdbc.username={{ sonar_db_user }}
+sonar.jdbc.password={{ sonar_db_password }}
+sonar.jdbc.url=jdbc:postgresql://localhost/{{ sonar_db_name }}
+sonar.web.host=0.0.0.0
+sonar.web.port={{ sonar_web_port }}
+sonar.web.javaAdditionalOpts=-server
+sonar.search.javaOpts=-Xmx512m -Xms512m -XX:+HeapDumpOnOutOfMemoryError
+sonar.log.level=INFO
+sonar.path.logs=logs

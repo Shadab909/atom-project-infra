@@ -1,0 +1,12 @@
+---
+- name: Sysctl configuration tasks
+  ansible.builtin.import_tasks: sysctl.yml
+
+- name: PostgreSQL setup tasks
+  ansible.builtin.import_tasks: postgres.yml
+
+- name: SonarQube installation tasks
+  ansible.builtin.import_tasks: sonar_install.yml
+
+- name: Nginx configuration tasks
+  ansible.builtin.import_tasks: nginx.yml

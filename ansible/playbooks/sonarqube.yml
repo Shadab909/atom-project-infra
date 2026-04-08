@@ -1,0 +1,10 @@
+---
+- name: SonarQube Setup
+  hosts: sonarqube
+  become: true
+  vars_files:
+    - ../vault/secrets.yml
+
+  roles:
+    - common
+    - sonarqube

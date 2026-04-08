@@ -1,0 +1,27 @@
+---
+# sysctl - idempotent via module, only reboots if changed
+- name: Set vm.max_map_count
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: "262144"
+    state: present
+    reload: true
+
+- name: Set fs.file-max
+  ansible.posix.sysctl:
+    name: fs.file-max
+    value: "65536"
+    state: present
+    reload: true
+
+# NOTE: "ulimit -n / -u" in sysctl.conf is INVALID syntax - those are shell
+# builtins, not kernel parameters. The original script is wrong here.
+# The correct place is limits.conf, which we handle below.
+
+- name: Configure system limits for sonarqube user
+  ansible.builtin.blockinfile:
+    path: /etc/security/limits.conf
+    marker: "# {mark} ANSIBLE MANAGED - SonarQube limits"
+    block: |-
+      sonarqube   -   nofile   65536
+      sonarqube   -   nproc    4096

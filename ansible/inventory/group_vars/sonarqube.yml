@@ -1,0 +1,5 @@
+---
+sonar_db_user: sonar
+sonar_db_name: sonarqube
+sonar_web_port: 9000
+sonar_version: "9.9.8.100196"

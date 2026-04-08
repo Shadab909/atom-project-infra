@@ -1,0 +1,53 @@
+---
+- name: Install PostgreSQL dependencies
+  ansible.builtin.apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+      - python3-psycopg2
+    state: present
+
+- name: Ensure PostgreSQL is started and enabled
+  ansible.builtin.systemd:
+    name: postgresql
+    state: started
+    enabled: true
+
+# NOTE: chpasswd for OS postgres user is not idempotent - it resets every run.
+# This is only needed if you SSH to the postgres OS user, which you shouldn't.
+# Skipping it as it's not required for SonarQube operation.
+# If you need it, add: shell: echo "postgres:{{ postgres_os_password }}" | chpasswd
+# and guard with a stat or accept it runs every time.
+
+
+- name: Create sonar PostgreSQL user
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ sonar_db_user }}"
+    password: "{{ sonar_db_password }}"
+    encrypted: true
+    state: present
+
+- name: Create sonarqube database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ sonar_db_name }}"
+    owner: "{{ sonar_db_user }}"
+    state: present
+
+- name: Grant privileges
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_privs:
+    db: "{{ sonar_db_name }}"
+    role: "{{ sonar_db_user }}"
+    privs: ALL
+    type: database
+    state: present
+
+- name: Restart PostgreSQL
+  ansible.builtin.systemd:
+    name: postgresql
+    state: restarted

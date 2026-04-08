@@ -1,0 +1,10 @@
+---
+- name: Jenkins + Docker + AWS CLI Setup
+  hosts: jenkins
+  become: true
+
+  roles:
+    - common
+    - jenkins
+    - docker
+    - aws_cli

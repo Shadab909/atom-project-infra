@@ -1,0 +1,45 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Remove default Nginx site (enabled)
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Remove default Nginx site (available)
+  ansible.builtin.file:
+    path: /etc/nginx/sites-available/default
+    state: absent
+
+- name: Deploy SonarQube Nginx vhost config
+  ansible.builtin.template:
+    src: nginx_sonar.conf.j2
+    dest: /etc/nginx/sites-available/sonarqube
+    mode: "0644"
+  notify: Restart Nginx
+
+- name: Enable SonarQube Nginx site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/sonarqube
+    dest: /etc/nginx/sites-enabled/sonarqube
+    state: link
+  notify: Restart Nginx
+
+- name: Allow ports 80, 9000, 9001 through UFW
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - "80"
+    - "9000"
+    - "9001"
+
+- name: Enable and start Nginx
+  ansible.builtin.systemd:
+    name: nginx
+    state: started
+    enabled: true

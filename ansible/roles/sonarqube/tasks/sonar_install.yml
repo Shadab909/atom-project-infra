@@ -1,0 +1,82 @@
+---
+- name: Install unzip
+  ansible.builtin.apt:
+    name: unzip
+    state: present
+
+- name: Check if SonarQube is already extracted
+  ansible.builtin.stat:
+    path: /opt/sonarqube
+  register: sonarqube_dir
+
+- name: Create download directory
+  ansible.builtin.file:
+    path: /sonarqube
+    state: directory
+    mode: "0755"
+  when: not sonarqube_dir.stat.exists
+
+- name: Download SonarQube zip
+  ansible.builtin.get_url:
+    url: "https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-{{ sonar_version }}.zip"
+    dest: "/sonarqube/sonarqube-{{ sonar_version }}.zip"
+    mode: "0644"
+  when: not sonarqube_dir.stat.exists
+
+- name: Extract SonarQube
+  ansible.builtin.unarchive:
+    src: "/sonarqube/sonarqube-{{ sonar_version }}.zip"
+    dest: /opt/
+    remote_src: true
+  when: not sonarqube_dir.stat.exists
+
+- name: Rename SonarQube directory
+  ansible.builtin.command: mv /opt/sonarqube-{{ sonar_version }} /opt/sonarqube
+  args:
+    creates: /opt/sonarqube
+  when: not sonarqube_dir.stat.exists
+
+- name: Create sonar group
+  ansible.builtin.group:
+    name: sonar
+    state: present
+
+- name: Create sonar user
+  ansible.builtin.user:
+    name: sonar
+    comment: "SonarQube - User"
+    home: /opt/sonarqube
+    group: sonar
+    state: present
+
+- name: Set ownership of SonarQube directory
+  ansible.builtin.file:
+    path: /opt/sonarqube
+    owner: sonar
+    group: sonar
+    recurse: true
+
+- name: Deploy sonar.properties from template
+  ansible.builtin.template:
+    src: sonar.properties.j2
+    dest: /opt/sonarqube/conf/sonar.properties
+    owner: sonar
+    group: sonar
+    mode: "0640"
+  notify: Restart SonarQube
+
+- name: Deploy SonarQube systemd service
+  ansible.builtin.template:
+    src: sonarqube.service.j2
+    dest: /etc/systemd/system/sonarqube.service
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart SonarQube
+
+- name: Enable and start SonarQube service
+  ansible.builtin.systemd:
+    name: sonarqube
+    state: started
+    enabled: true
+    daemon_reload: true
